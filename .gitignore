@@ -41,5 +41,5 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Local command notes
-cmd.md
+# Local notes / agent context
+meta/

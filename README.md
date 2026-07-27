@@ -1,38 +1,40 @@
 # vibesmith
 
-A CLI tool, built with [Typer](https://typer.tiangolo.com/).
+Turn a messy, R&D-style Python script into a solid, tested, principled
+service — with a human approving both *what* the generated service does
+(via a plain-language understanding document) and *how* it's written (via
+an explicit config of engineering conventions).
+
+**Status: early / pre-alpha.** The pipeline described below is the design
+target; the CLI currently only.
+
+ 
+
+## Why
+
+Most AI coding tools generate code directly from a prompt. vibesmith is
+narrower and more deliberate on purpose:
+
+1. It reads your script and writes a plain-language document — what goes
+   in, what the logic does, what comes out — layer by layer. You review
+   and approve (or send back with feedback) before anything else happens.
+2. From the approved document, it generates **tests first** (TDD-first).
+   You review the tests — do they cover the cases you care about? — and
+   approve before any implementation code is written.
+3. It then generates code to satisfy those approved tests, running them
+   itself and iterating until they pass, following an explicit set of
+   engineering conventions you configure up front (framework, layering,
+   error handling style, logging, etc.).
+4. You do a final, lighter code review, then it's yours — a plain,
+   standalone Python service with **no dependency on any AI/agent
+   framework at runtime**.
 
 ## Install
 
 ```bash
+uv add vibesmith
 pip install vibesmith
 ```
 
-## Usage
 
-```bash
-vibesmith hello
-vibesmith hello Sam
-vibesmith --version
-```
 
-## Development
-
-```bash
-pip install -e .
-```
-
-## Release
-
-1. Bump `version` in `pyproject.toml` and `src/vibesmith/__init__.py`.
-2. Commit and push to `main`.
-3. Tag the release and push the tag:
-
-   ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
-4. The `Publish to PyPI` GitHub Actions workflow builds and publishes the
-   package automatically. It requires a `PYPI_API_TOKEN` repository secret
-   (Settings → Secrets and variables → Actions → New repository secret).
