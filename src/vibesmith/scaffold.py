@@ -10,7 +10,13 @@ from pathlib import Path
 import questionary
 
 from vibesmith.config import ScriptConfig
-from vibesmith.llm_config import MODELS_BY_PROVIDER, LLMConfig, Provider
+from vibesmith.llm_config import (
+    MODELS_BY_PROVIDER,
+    PROVIDER_LANGCHAIN,
+    LLMConfig,
+    Provider,
+    agent_py_source,
+)
 
 Track = str  # "scripts" | "cli" | "service"
 
@@ -126,21 +132,22 @@ def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) ->
     (output / "input").mkdir()
     (output / "output").mkdir()
 
-    requirements = []
+    (output / "agent.py").write_text(agent_py_source(llm_config))
+
+    requirements = [PROVIDER_LANGCHAIN[llm_config.provider][2]]
     if config.logging == "structured":
         requirements.append("structlog")
     if config.generate_tests:
         requirements.append("pytest")
-    (output / "requirements.txt").write_text("\n".join(requirements) + "\n" if requirements else "")
+    (output / "requirements.txt").write_text("\n".join(requirements) + "\n")
 
     venv.create(output / ".venv", with_pip=True)
-    if requirements:
-        # Invoke pip as `python -m pip`, not the pip.exe stub directly - on
-        # Windows, freshly-created unsigned .exe stubs can be transiently
-        # blocked by Smart App Control right after creation; python.exe is
-        # the already-signed interpreter and isn't affected.
-        python = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
-        subprocess.run(
-            [str(python), "-m", "pip", "install", "-q", "-r", str(output / "requirements.txt")],
-            check=True,
-        )
+    # Invoke pip as `python -m pip`, not the pip.exe stub directly - on
+    # Windows, freshly-created unsigned .exe stubs can be transiently
+    # blocked by Smart App Control right after creation; python.exe is
+    # the already-signed interpreter and isn't affected.
+    python = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
+    subprocess.run(
+        [str(python), "-m", "pip", "install", "-q", "-r", str(output / "requirements.txt")],
+        check=True,
+    )
