@@ -11,6 +11,24 @@ import questionary
 
 from vibesmith.config import ScriptConfig
 
+Track = str  # "scripts" | "cli" | "service"
+
+
+def ask_track() -> Track:
+    track = questionary.select(
+        "What are you here for?",
+        choices=[
+            questionary.Choice("Script Smith - clean up a messy script", "scripts"),
+            questionary.Choice("CLI Smith - build a CLI package (coming soon)", "cli"),
+            questionary.Choice("Service Smith - build a service (coming soon)", "service"),
+        ],
+        default="scripts",
+    ).ask()
+
+    if track is None:
+        raise KeyboardInterrupt
+    return track
+
 
 def ask_config() -> ScriptConfig:
     modular = questionary.confirm(
@@ -77,8 +95,12 @@ def create_sandbox(output: Path, config: ScriptConfig) -> None:
 
     venv.create(output / ".venv", with_pip=True)
     if requirements:
-        pip = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "pip"
+        # Invoke pip as `python -m pip`, not the pip.exe stub directly - on
+        # Windows, freshly-created unsigned .exe stubs can be transiently
+        # blocked by Smart App Control right after creation; python.exe is
+        # the already-signed interpreter and isn't affected.
+        python = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
         subprocess.run(
-            [str(pip), "install", "-q", "-r", str(output / "requirements.txt")],
+            [str(python), "-m", "pip", "install", "-q", "-r", str(output / "requirements.txt")],
             check=True,
         )

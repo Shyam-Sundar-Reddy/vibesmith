@@ -6,7 +6,7 @@ from rich.panel import Panel
 from rich.theme import Theme
 
 from vibesmith import __version__
-from vibesmith.scaffold import ask_config, create_sandbox
+from vibesmith.scaffold import ask_config, ask_track, create_sandbox
 
 console = Console(theme=Theme({"brand": "bold yellow", "accent": "yellow", "error": "bold red"}))
 
@@ -60,6 +60,20 @@ def about() -> None:
 @app.command()
 def init(output: Path = typer.Argument(..., help="Folder to create the sandbox in.")) -> None:
     """Walk through setup questions, then scaffold an output sandbox."""
+    try:
+        track = ask_track()
+    except KeyboardInterrupt:
+        console.print("\n[accent]Cancelled.[/accent]")
+        raise typer.Exit(1)
+
+    if track != "scripts":
+        console.print(
+            f"[accent]{track} isn't available yet.[/accent] Only script cleanup "
+            "is supported right now - run 'vibesmith init' again and pick "
+            "'Script Smith'."
+        )
+        raise typer.Exit(1)
+
     if output.exists():
         console.print(f"[error]{output} already exists.[/error]")
         raise typer.Exit(1)
