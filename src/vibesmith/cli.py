@@ -57,6 +57,103 @@ def about() -> None:
     )
 
 
+LESSONS = {
+    "scripts": {
+        "border": "accent",
+        "panels": [
+            (
+                "What counts as a script",
+                "A single file that runs top to bottom to do one thing (process "
+                "data, run a task) - not something other code is meant to "
+                "import. If it needs to be imported and reused, that's a "
+                "module/package, not a script - a different track.",
+            ),
+            (
+                "Naming (PEP 8 - the standard for all Python code)",
+                "[accent]snake_case[/accent] - functions, variables, file names\n"
+                "[accent]PascalCase[/accent] - classes\n"
+                "[accent]UPPER_SNAKE_CASE[/accent] - constants\n"
+                "[accent]_leading_underscore[/accent] - internal-only, not part "
+                "of the public interface",
+            ),
+            (
+                "Size (general practice, not a hard rule)",
+                "[accent]Functions:[/accent] short enough to read in one "
+                "glance - roughly 20-40 lines, one responsibility each. If you "
+                "need a comment to separate sections inside a function, that's "
+                "usually two functions.\n"
+                "[accent]Files:[/accent] fine up to a few hundred lines; past "
+                "~400-500, split by responsibility rather than growing further.\n"
+                "[accent]Type hints + docstrings[/accent] make intent explicit "
+                "instead of making the reader trace the logic to find out.",
+            ),
+            (
+                "The pipeline",
+                "[accent]1. Ingest[/accent] - read your script.\n"
+                "[accent]2. Understand[/accent] - write a plain-language doc: "
+                "what goes in, what the logic does, what comes out. You approve "
+                "it or send it back with feedback - nothing is generated from a "
+                "doc you haven't signed off on.\n"
+                "[accent]3. Test first[/accent] - tests are generated from the "
+                "approved doc, before any implementation exists. You review "
+                "whether they cover what you actually care about.\n"
+                "[accent]4. Code[/accent] - written to satisfy those approved "
+                "tests, then run and retried by the tool itself until green.\n"
+                "[accent]5. Final review[/accent] - a lighter pass, since the "
+                "doc and tests already did the heavy checking.\n"
+                "[accent]6. Write[/accent] - everything lands in your output "
+                "folder.\n\n"
+                "Why this order: tests coming from the *doc* (not the original "
+                "messy code) means passing tests actually prove the rewrite "
+                "preserved intent - not just that new code agrees with old "
+                "code.\n\n"
+                "This is the only track built so far - start it with "
+                "[accent]vibesmith init[/accent].",
+            ),
+        ],
+    },
+    "cli": {
+        "border": "dim",
+        "panels": [
+            (
+                "CLI Smith",
+                "Same approval-gated mental model as Script Smith - doc first, "
+                "then tests, then code - aimed at turning a script into an "
+                "installable CLI tool (entry points, packaging, argument "
+                "parsing) instead of a single rewritten file.\n\n"
+                "[dim]Not built yet.[/dim]",
+            ),
+        ],
+    },
+    "service": {
+        "border": "dim",
+        "panels": [
+            (
+                "Service Smith",
+                "Same mental model again, aimed at turning a script into a "
+                "deployable service (FastAPI by default) - routes, layering, "
+                "tests, Dockerfile, instead of a single rewritten file.\n\n"
+                "[dim]Not built yet.[/dim]",
+            ),
+        ],
+    },
+}
+
+
+@app.command()
+def explain() -> None:
+    """Pick a track and learn how it works."""
+    try:
+        track = ask_track()
+    except KeyboardInterrupt:
+        console.print("\n[accent]Cancelled.[/accent]")
+        raise typer.Exit(1)
+
+    lesson = LESSONS[track]
+    for title, body in lesson["panels"]:
+        console.print(Panel(body, title=f"[brand]{title}[/brand]", border_style=lesson["border"]))
+
+
 @app.command()
 def init(output: Path = typer.Argument(..., help="Folder to create the sandbox in.")) -> None:
     """Walk through setup questions, then scaffold an output sandbox."""
