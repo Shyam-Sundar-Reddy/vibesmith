@@ -6,7 +6,8 @@ from rich.panel import Panel
 from rich.theme import Theme
 
 from vibesmith import __version__
-from vibesmith.scaffold import ask_config, ask_track, create_sandbox
+from vibesmith.llm_config import llm_env_var_status
+from vibesmith.scaffold import ask_config, ask_llm_config, ask_track, create_sandbox
 
 console = Console(theme=Theme({"brand": "bold yellow", "accent": "yellow", "error": "bold red"}))
 
@@ -181,8 +182,30 @@ def init(output: Path = typer.Argument(..., help="Folder to create the sandbox i
         console.print("\n[accent]Cancelled.[/accent]")
         raise typer.Exit(1)
 
+    try:
+        llm_config = ask_llm_config()
+    except KeyboardInterrupt:
+        console.print("\n[accent]Cancelled.[/accent]")
+        raise typer.Exit(1)
+
+    if llm_config is None:
+        console.print(
+            "[accent]Custom models aren't available yet.[/accent] Run "
+            "'vibesmith init' again and pick one of the listed models."
+        )
+        raise typer.Exit(1)
+
     with console.status("[brand]Creating sandbox...[/brand]"):
-        create_sandbox(output, config)
+        create_sandbox(output, config, llm_config)
+
+    env_var, is_set = llm_env_var_status(llm_config)
+    if is_set:
+        console.print(f"[accent]{env_var}[/accent] is already set - vibesmith will use it.")
+    else:
+        console.print(
+            f"[error]Note:[/error] set the [accent]{env_var}[/accent] environment "
+            f"variable before running the pipeline (never stored in {output})."
+        )
 
     console.print(f"[brand]Done.[/brand] Sandbox created at [accent]{output}[/accent]")
 

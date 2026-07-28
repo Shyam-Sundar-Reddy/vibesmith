@@ -10,8 +10,11 @@ from pathlib import Path
 import questionary
 
 from vibesmith.config import ScriptConfig
+from vibesmith.llm_config import MODELS_BY_PROVIDER, LLMConfig, Provider
 
 Track = str  # "scripts" | "cli" | "service"
+
+CUSTOM_MODEL = "__custom__"
 
 
 def ask_track() -> Track:
@@ -77,10 +80,48 @@ def ask_config() -> ScriptConfig:
     )
 
 
-def create_sandbox(output: Path, config: ScriptConfig) -> None:
+def ask_llm_config() -> LLMConfig | None:
+    """Ask which provider/model to use. Returns None if the user picked
+    the not-yet-supported custom model option."""
+    provider: Provider = questionary.select(
+        "Which LLM provider should vibesmith use to run the pipeline?",
+        choices=[
+            questionary.Choice("Anthropic (Claude) - recommended", "anthropic"),
+            questionary.Choice("OpenAI", "openai"),
+            questionary.Choice("Google (Gemini)", "google"),
+        ],
+        default="anthropic",
+    ).ask()
+
+    if provider is None:
+        raise KeyboardInterrupt
+
+    prompt = "Which model?"
+    if provider != "anthropic":
+        prompt += " (best-effort list - verify against the provider's current docs)"
+
+    model = questionary.select(
+        prompt,
+        choices=[
+            *(questionary.Choice(m, m) for m in MODELS_BY_PROVIDER[provider]),
+            questionary.Choice("Custom model (coming soon)", CUSTOM_MODEL),
+        ],
+        default=MODELS_BY_PROVIDER[provider][0],
+    ).ask()
+
+    if model is None:
+        raise KeyboardInterrupt
+    if model == CUSTOM_MODEL:
+        return None
+
+    return LLMConfig(provider=provider, model=model)
+
+
+def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) -> None:
     output.mkdir(parents=True)
 
     config.write_json(str(output / "config.json"))
+    llm_config.write_json(str(output / "llm.json"))
 
     if config.modular:
         (output / "src").mkdir()
