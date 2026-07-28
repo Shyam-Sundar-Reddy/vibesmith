@@ -123,6 +123,21 @@ def ask_llm_config() -> LLMConfig | None:
     return LLMConfig(provider=provider, model=model)
 
 
+def _venv_python(sandbox: Path) -> Path:
+    return sandbox / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
+
+
+def _pip_install_requirements(sandbox: Path) -> None:
+    # Invoke pip as `python -m pip`, not the pip.exe stub directly - on
+    # Windows, freshly-created unsigned .exe stubs can be transiently
+    # blocked by Smart App Control right after creation; python.exe is
+    # the already-signed interpreter and isn't affected.
+    subprocess.run(
+        [str(_venv_python(sandbox)), "-m", "pip", "install", "-q", "-r", str(sandbox / "requirements.txt")],
+        check=True,
+    )
+
+
 def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) -> None:
     output.mkdir(parents=True)
 
@@ -142,12 +157,22 @@ def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) ->
     (output / "requirements.txt").write_text("\n".join(requirements) + "\n")
 
     venv.create(output / ".venv", with_pip=True)
-    # Invoke pip as `python -m pip`, not the pip.exe stub directly - on
-    # Windows, freshly-created unsigned .exe stubs can be transiently
-    # blocked by Smart App Control right after creation; python.exe is
-    # the already-signed interpreter and isn't affected.
-    python = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
-    subprocess.run(
-        [str(python), "-m", "pip", "install", "-q", "-r", str(output / "requirements.txt")],
-        check=True,
-    )
+    _pip_install_requirements(output)
+
+
+def update_llm_config(sandbox: Path, llm_config: LLMConfig) -> None:
+    """Switch an existing sandbox to a different provider/model: rewrite
+    llm.json and agent.py, and make sure the new provider's package is
+    installed in the sandbox's venv (old provider's package is left
+    installed too - not removed)."""
+    llm_config.write_json(str(sandbox / "llm.json"))
+    (sandbox / "agent.py").write_text(agent_py_source(llm_config))
+
+    requirements_path = sandbox / "requirements.txt"
+    lines = requirements_path.read_text().splitlines() if requirements_path.exists() else []
+    package = PROVIDER_LANGCHAIN[llm_config.provider][2]
+    if package not in lines:
+        lines.append(package)
+        requirements_path.write_text("\n".join(lines) + "\n")
+
+    _pip_install_requirements(sandbox)

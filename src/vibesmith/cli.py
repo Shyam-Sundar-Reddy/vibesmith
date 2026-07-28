@@ -7,7 +7,7 @@ from rich.theme import Theme
 
 from vibesmith import __version__
 from vibesmith.llm_config import llm_env_var_status
-from vibesmith.scaffold import ask_config, ask_llm_config, ask_track, create_sandbox
+from vibesmith.scaffold import ask_config, ask_llm_config, ask_track, create_sandbox, update_llm_config
 
 console = Console(theme=Theme({"brand": "bold yellow", "accent": "yellow", "error": "bold red"}))
 
@@ -208,6 +208,41 @@ def init(output: Path = typer.Argument(..., help="Folder to create the sandbox i
         )
 
     console.print(f"[brand]Done.[/brand] Sandbox created at [accent]{output}[/accent]")
+
+
+@app.command()
+def model(
+    sandbox: Path = typer.Argument(Path("."), help="Sandbox to update (defaults to the current directory)."),
+) -> None:
+    """Switch an existing sandbox's LLM provider/model."""
+    if not (sandbox / "llm.json").exists():
+        console.print(f"[error]{sandbox} isn't a vibesmith sandbox[/error] (no llm.json found).")
+        raise typer.Exit(1)
+
+    try:
+        llm_config = ask_llm_config()
+    except KeyboardInterrupt:
+        console.print("\n[accent]Cancelled.[/accent]")
+        raise typer.Exit(1)
+
+    if llm_config is None:
+        console.print(
+            "[accent]Custom models aren't available yet.[/accent] Run "
+            "'vibesmith model' again and pick one of the listed models."
+        )
+        raise typer.Exit(1)
+
+    with console.status("[brand]Updating sandbox...[/brand]"):
+        update_llm_config(sandbox, llm_config)
+
+    env_var, is_set = llm_env_var_status(llm_config)
+    if not is_set:
+        console.print(
+            f"[error]Note:[/error] set the [accent]{env_var}[/accent] environment "
+            "variable before running the pipeline."
+        )
+
+    console.print(f"[brand]Done.[/brand] {sandbox} now uses [accent]{llm_config.provider}/{llm_config.model}[/accent].")
 
 
 if __name__ == "__main__":
