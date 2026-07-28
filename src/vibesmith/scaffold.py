@@ -123,9 +123,8 @@ def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) ->
     config.write_json(str(output / "config.json"))
     llm_config.write_json(str(output / "llm.json"))
 
-    if config.modular:
-        (output / "src").mkdir()
-        (output / "src" / "__init__.py").touch()
+    (output / "input").mkdir()
+    (output / "output").mkdir()
 
     requirements = []
     if config.logging == "structured":

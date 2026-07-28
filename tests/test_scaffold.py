@@ -3,23 +3,27 @@ from vibesmith.llm_config import LLMConfig
 from vibesmith.scaffold import create_sandbox
 
 
-def test_create_sandbox_modular(tmp_path):
+def test_create_sandbox_writes_config_and_deps(tmp_path):
     out = tmp_path / "sandbox"
-    config = ScriptConfig(modular=True, logging="structured")
+    config = ScriptConfig(logging="structured")
     llm_config = LLMConfig()
 
     create_sandbox(out, config, llm_config)
 
     assert ScriptConfig.read_json(str(out / "config.json")) == config
     assert "structlog" in (out / "requirements.txt").read_text()
-    assert (out / "src" / "__init__.py").exists()
     assert (out / ".venv").exists()
 
 
-def test_create_sandbox_single_file_has_no_src_dir(tmp_path):
+def test_create_sandbox_has_input_and_output_no_src(tmp_path):
     out = tmp_path / "sandbox"
-    create_sandbox(out, ScriptConfig(modular=False), LLMConfig())
 
+    create_sandbox(out, ScriptConfig(), LLMConfig())
+
+    assert (out / "input").is_dir()
+    assert (out / "output").is_dir()
+    assert list((out / "input").iterdir()) == []
+    assert list((out / "output").iterdir()) == []
     assert not (out / "src").exists()
 
 
@@ -27,6 +31,6 @@ def test_create_sandbox_writes_llm_json(tmp_path):
     out = tmp_path / "sandbox"
     llm_config = LLMConfig(provider="google", model="gemini-3-pro")
 
-    create_sandbox(out, ScriptConfig(modular=False), llm_config)
+    create_sandbox(out, ScriptConfig(), llm_config)
 
     assert LLMConfig.read_json(str(out / "llm.json")) == llm_config
