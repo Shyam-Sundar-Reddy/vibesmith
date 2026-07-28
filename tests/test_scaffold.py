@@ -8,7 +8,7 @@ def test_create_sandbox_modular(tmp_path):
 
     create_sandbox(out, config)
 
-    assert ScriptConfig.read_yaml(str(out / "config.yaml")) == config
+    assert ScriptConfig.read_json(str(out / "config.json")) == config
     assert "structlog" in (out / "requirements.txt").read_text()
     assert (out / "src" / "__init__.py").exists()
     assert (out / ".venv").exists()

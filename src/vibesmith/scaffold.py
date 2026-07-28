@@ -1,5 +1,5 @@
 """Interactive init wizard: collect a ScriptConfig, then scaffold the
-output sandbox (config.yaml, folder skeleton, requirements.txt, venv).
+output sandbox (config.json, folder skeleton, requirements.txt, venv).
 """
 
 import subprocess
@@ -80,7 +80,7 @@ def ask_config() -> ScriptConfig:
 def create_sandbox(output: Path, config: ScriptConfig) -> None:
     output.mkdir(parents=True)
 
-    config.write_yaml(str(output / "config.yaml"))
+    config.write_json(str(output / "config.json"))
 
     if config.modular:
         (output / "src").mkdir()
