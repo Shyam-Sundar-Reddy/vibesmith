@@ -44,3 +44,7 @@ Thumbs.db
 # Local notes / agent context
 meta/
 AGENTS.md
+
+# Scratch space for manually testing `vibesmith init` output
+playground/*
+!playground/.gitkeep

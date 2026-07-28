@@ -1,0 +1,84 @@
+"""Interactive init wizard: collect a ScriptConfig, then scaffold the
+output sandbox (config.yaml, folder skeleton, requirements.txt, venv).
+"""
+
+import subprocess
+import sys
+import venv
+from pathlib import Path
+
+import questionary
+
+from vibesmith.config import ScriptConfig
+
+
+def ask_config() -> ScriptConfig:
+    modular = questionary.confirm(
+        "Split into modules if the script has distinct concerns?", default=True
+    ).ask()
+
+    error_handling = questionary.select(
+        "Error handling:",
+        choices=[
+            questionary.Choice("custom exception classes + centralized handler", "custom"),
+            questionary.Choice("inline", "inline"),
+        ],
+        default="custom",
+    ).ask()
+
+    logging_ = questionary.select(
+        "Logging:",
+        choices=[
+            questionary.Choice("structured (structlog)", "structured"),
+            questionary.Choice("stdlib logging", "stdlib"),
+        ],
+        default="structured",
+    ).ask()
+
+    docstring_style = questionary.select(
+        "Docstring style:",
+        choices=[
+            questionary.Choice("google", "google"),
+            questionary.Choice("numpy", "numpy"),
+            questionary.Choice("none", "none"),
+        ],
+        default="google",
+    ).ask()
+
+    generate_tests = questionary.confirm("Generate tests?", default=True).ask()
+
+    if any(v is None for v in (modular, error_handling, logging_, docstring_style, generate_tests)):
+        raise KeyboardInterrupt
+
+    return ScriptConfig(
+        modular=modular,
+        error_handling=error_handling,
+        logging=logging_,
+        docstring_style=docstring_style,
+        generate_tests=generate_tests,
+    )
+
+
+def create_sandbox(output: Path, config: ScriptConfig) -> None:
+    output.mkdir(parents=True)
+
+    config.write_yaml(str(output / "config.yaml"))
+
+    if config.modular:
+        (output / "src").mkdir()
+        (output / "src" / "__init__.py").touch()
+
+    requirements = []
+    if config.logging == "structured":
+        requirements.append("structlog")
+    if config.generate_tests:
+        requirements.append("pytest")
+    (output / "requirements.txt").write_text("\n".join(requirements) + "\n" if requirements else "")
+
+    venv.create(output / ".venv", with_pip=True)
+    if requirements:
+        pip = output / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "pip"
+        subprocess.run(
+            [str(pip), "install", "-q", "-r", str(output / "requirements.txt")],
+            check=True,
+        )
