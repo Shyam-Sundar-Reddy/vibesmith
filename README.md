@@ -36,5 +36,9 @@ uv add vibesmith
 pip install vibesmith
 ```
 
+## Usage
 
-
+```bash
+vibesmith about
+vibesmith --version
+```
