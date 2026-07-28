@@ -37,8 +37,7 @@ def main(
     ),
 ) -> None:
     if ctx.invoked_subcommand is None:
-        console.print(BANNER, style="brand", highlight=False)
-        typer.echo(ctx.get_help())
+        shell()
 
 
 @app.command()
@@ -243,6 +242,61 @@ def model(
         )
 
     console.print(f"[brand]Done.[/brand] {sandbox} now uses [accent]{llm_config.provider}/{llm_config.model}[/accent].")
+
+
+SHELL_HELP = (
+    "/about            - what vibesmith is\n"
+    "/explain          - pick a track and learn how it works\n"
+    "/init <path>      - scaffold a new sandbox\n"
+    "/model [path]     - switch an existing sandbox's LLM (defaults to .)\n"
+    "/help             - this message\n"
+    "/exit             - quit"
+)
+
+
+def shell() -> None:
+    """Interactive prompt: type /commands instead of running `vibesmith <cmd>`
+    from a fresh shell each time. Every /command here also works as a plain
+    `vibesmith <cmd>` from a normal terminal - this is an additional entry
+    point, not a replacement."""
+    console.print(BANNER, style="brand", highlight=False)
+    console.print("Type /help for commands, /exit to quit.\n", style="dim")
+
+    while True:
+        try:
+            line = input("vibesmith> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            console.print()
+            break
+
+        if not line:
+            continue
+        if not line.startswith("/"):
+            console.print("[accent]Commands start with /[/accent] - try /help")
+            continue
+
+        name, *args = line[1:].split()
+
+        try:
+            if name in ("exit", "quit"):
+                break
+            elif name == "help":
+                console.print(SHELL_HELP)
+            elif name == "about":
+                about()
+            elif name == "explain":
+                explain()
+            elif name == "init":
+                if not args:
+                    console.print("[error]Usage:[/error] /init <path>")
+                    continue
+                init(Path(args[0]))
+            elif name == "model":
+                model(Path(args[0]) if args else Path("."))
+            else:
+                console.print(f"[error]Unknown command:[/error] /{name} - try /help")
+        except typer.Exit:
+            pass  # the command already printed its own error/status
 
 
 if __name__ == "__main__":

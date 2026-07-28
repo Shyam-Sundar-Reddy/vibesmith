@@ -18,7 +18,25 @@ def test_about():
     assert "vibesmith" in result.stdout
 
 
-def test_no_args_shows_help():
+def test_no_args_enters_shell():
     result = runner.invoke(app, [])
     assert result.exit_code == 0
-    assert "about" in result.stdout
+    assert "Type /help for commands" in result.stdout
+
+
+def test_shell_dispatches_slash_about():
+    result = runner.invoke(app, [], input="/about\n/exit\n")
+    assert result.exit_code == 0
+    assert "Turns a messy Python script" in result.stdout
+
+
+def test_shell_unknown_command():
+    result = runner.invoke(app, [], input="/nope\n/exit\n")
+    assert result.exit_code == 0
+    assert "Unknown command" in result.stdout
+
+
+def test_shell_non_slash_input_is_rejected():
+    result = runner.invoke(app, [], input="about\n/exit\n")
+    assert result.exit_code == 0
+    assert "Commands start with /" in result.stdout
