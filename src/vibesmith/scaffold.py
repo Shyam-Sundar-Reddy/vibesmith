@@ -12,10 +12,12 @@ import questionary
 from vibesmith.config import ScriptConfig
 from vibesmith.llm_config import (
     MODELS_BY_PROVIDER,
+    PROVIDER_ENV_VAR,
     PROVIDER_LANGCHAIN,
     LLMConfig,
     Provider,
-    agent_py_source,
+    agent_smith_source,
+    dotenv_line,
 )
 
 Track = str  # "scripts" | "cli" | "service"
@@ -146,18 +148,23 @@ def _pip_install_requirements(sandbox: Path) -> None:
     )
 
 
+SANDBOX_GITIGNORE = ".env\n.venv/\n__pycache__/\n"
+
+
 def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) -> None:
     output.mkdir(parents=True)
 
     config.write_json(str(output / "config.json"))
     llm_config.write_json(str(output / "llm.json"))
 
-    (output / "input").mkdir()
-    (output / "output").mkdir()
+    (output / "ore").mkdir()
+    (output / "forged").mkdir()
 
-    (output / "agent.py").write_text(agent_py_source(llm_config))
+    (output / "agent_smith.py").write_text(agent_smith_source(llm_config))
+    (output / ".env").write_text(dotenv_line(llm_config))
+    (output / ".gitignore").write_text(SANDBOX_GITIGNORE)
 
-    requirements = [PROVIDER_LANGCHAIN[llm_config.provider][2]]
+    requirements = [PROVIDER_LANGCHAIN[llm_config.provider][2], "python-dotenv"]
     if config.logging == "structured":
         requirements.append("structlog")
     if config.generate_tests:
@@ -170,11 +177,19 @@ def create_sandbox(output: Path, config: ScriptConfig, llm_config: LLMConfig) ->
 
 def update_llm_config(sandbox: Path, llm_config: LLMConfig) -> None:
     """Switch an existing sandbox to a different provider/model: rewrite
-    llm.json and agent.py, and make sure the new provider's package is
-    installed in the sandbox's venv (old provider's package is left
-    installed too - not removed)."""
+    llm.json and agent_smith.py, add the new provider's key line to .env
+    (existing lines/values kept, in case you switch back), and make sure
+    the new provider's package is installed in the sandbox's venv (old
+    provider's package is left installed too - not removed)."""
     llm_config.write_json(str(sandbox / "llm.json"))
-    (sandbox / "agent.py").write_text(agent_py_source(llm_config))
+    (sandbox / "agent_smith.py").write_text(agent_smith_source(llm_config))
+
+    env_path = sandbox / ".env"
+    env_lines = env_path.read_text().splitlines() if env_path.exists() else []
+    env_var = PROVIDER_ENV_VAR[llm_config.provider]
+    if not any(line.startswith(f"{env_var}=") for line in env_lines):
+        env_lines.append(env_var + "=")
+        env_path.write_text("\n".join(env_lines) + "\n")
 
     requirements_path = sandbox / "requirements.txt"
     lines = requirements_path.read_text().splitlines() if requirements_path.exists() else []
