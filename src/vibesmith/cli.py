@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
@@ -7,7 +8,15 @@ from rich.theme import Theme
 
 from vibesmith import __version__
 from vibesmith.llm_config import llm_env_var_status
-from vibesmith.scaffold import ask_config, ask_llm_config, ask_track, create_sandbox, update_llm_config
+from vibesmith.scaffold import (
+    SANDBOX_ROOT,
+    ask_config,
+    ask_llm_config,
+    ask_sandbox_name,
+    ask_track,
+    create_sandbox,
+    update_llm_config,
+)
 
 console = Console(theme=Theme({"brand": "bold yellow", "accent": "yellow", "error": "bold red"}))
 
@@ -155,7 +164,12 @@ def explain() -> None:
 
 
 @app.command()
-def init(output: Path = typer.Argument(..., help="Folder to create the sandbox in.")) -> None:
+def init(
+    output: Optional[Path] = typer.Argument(
+        None, help="Folder to create the sandbox in. If omitted, you'll be asked for a "
+        f"name and it's created under ./{SANDBOX_ROOT}/<name>.",
+    ),
+) -> None:
     """Walk through setup questions, then scaffold an output sandbox."""
     try:
         track = ask_track()
@@ -171,7 +185,19 @@ def init(output: Path = typer.Argument(..., help="Folder to create the sandbox i
         )
         raise typer.Exit(1)
 
-    if output.exists():
+    if output is None:
+        while True:
+            try:
+                output = SANDBOX_ROOT / ask_sandbox_name()
+            except KeyboardInterrupt:
+                console.print("\n[accent]Cancelled.[/accent]")
+                raise typer.Exit(1)
+            if output.exists():
+                console.print(f"[error]{output} already exists.[/error] Try a different name.")
+                output = None
+                continue
+            break
+    elif output.exists():
         console.print(f"[error]{output} already exists.[/error]")
         raise typer.Exit(1)
 
@@ -247,7 +273,7 @@ def model(
 SHELL_HELP = (
     "/about            - what vibesmith is\n"
     "/explain          - pick a track and learn how it works\n"
-    "/init <path>      - scaffold a new sandbox\n"
+    "/init [path]      - scaffold a new sandbox (asks for a name if omitted)\n"
     "/model [path]     - switch an existing sandbox's LLM (defaults to .)\n"
     "/help             - this message\n"
     "/exit             - quit"
@@ -287,10 +313,7 @@ def shell() -> None:
             elif name == "explain":
                 explain()
             elif name == "init":
-                if not args:
-                    console.print("[error]Usage:[/error] /init <path>")
-                    continue
-                init(Path(args[0]))
+                init(Path(args[0]) if args else None)
             elif name == "model":
                 model(Path(args[0]) if args else Path("."))
             else:

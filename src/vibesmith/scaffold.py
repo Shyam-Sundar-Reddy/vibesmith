@@ -21,6 +21,14 @@ from vibesmith.llm_config import (
 Track = str  # "scripts" | "cli" | "service"
 
 CUSTOM_MODEL = "__custom__"
+SANDBOX_ROOT = Path("sandbox")
+
+
+def ask_sandbox_name() -> str:
+    name = questionary.text("Sandbox name?").ask()
+    if not name or not name.strip():
+        raise KeyboardInterrupt
+    return name.strip()
 
 
 def ask_track() -> Track:

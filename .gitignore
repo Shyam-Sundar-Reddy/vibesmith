@@ -45,6 +45,6 @@ Thumbs.db
 meta/
 AGENTS.md
 
-# Scratch space for manually testing `vibesmith init` output
-playground/*
-!playground/.gitkeep
+# Default landing spot for `vibesmith init` when run with no path -
+# also the scratch space for manually testing sandboxes
+/sandbox/
